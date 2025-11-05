@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Enter 5-digit code</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0f1724;--card:#0b1220;--accent:#ff5c7c;--muted:#9ca3af;--danger:#ef4444;}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,#071025,#081226);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;color:#e6eef8;padding:20px;}
+  .wrap{width:100%;max-width:760px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:12px;padding:28px;box-shadow:0 10px 40px rgba(2,6,23,0.7);display:grid;grid-template-columns:1fr 380px;gap:18px;align-items:start;}
+  h1{margin:0;font-size:20px;}
+  p.lead{color:var(--muted);margin:8px 0 18px;}
+  .card{background:rgba(255,255,255,0.02);border-radius:10px;padding:16px;border:1px solid rgba(255,255,255,0.03);}
+  label{display:block;color:var(--muted);font-size:13px;margin-bottom:8px;}
+  .input-row{display:flex;gap:10px;align-items:center;}
+  input[type="text"]{flex:1;padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;font-size:16px;}
+  button.primary{background:var(--accent);color:white;border:0;padding:10px 14px;border-radius:10px;font-weight:700;cursor:pointer;}
+  .muted{color:var(--muted);font-size:13px}
+  .error{color:var(--danger);margin-top:12px;min-height:20px;font-weight:600}
+  /* right preview area */
+  .preview{height:320px;border-radius:10px;overflow:hidden;background:linear-gradient(180deg,#071025,#041025);display:flex;align-items:center;justify-content:center;position:relative;border:1px solid rgba(255,255,255,0.03);}
+  .locked{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--muted);text-align:center;padding:12px}
+  .locked svg{opacity:0.95}
+  /* self-destruct overlay */
+  .selfdestruct{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0.5),rgba(0,0,0,0.7));display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:18px;transform-origin:center;opacity:0;pointer-events:none}
+  .selfdestruct.show{opacity:1;pointer-events:auto;animation:fadeIn 0.4s ease forwards;}
+  .countdown{font-size:48px;font-weight:800;letter-spacing:2px;color:#fff;}
+  .explode-text{font-weight:700;color:#ffb4c6;text-shadow:0 6px 30px rgba(255,92,124,0.08);}
+  .boom{position:absolute;inset:0;pointer-events:none;opacity:0;transform:scale(0.6);transition:all 900ms cubic-bezier(.2,.9,.2,1);}
+  .boom.show{opacity:1;transform:scale(1.2);filter:blur(0.6px);}
+  /* shards */
+  .shard{position:absolute;width:8px;height:18px;background:linear-gradient(180deg,#fff1,#fff0);opacity:0;transform-origin:center;transition:transform 1s cubic-bezier(.2,.9,.2,1),opacity 1s;}
+  /* flicker/glitch text */
+  .glitch{position:relative;display:inline-block;color:#ffeef4;}
+  .glitch::after,.glitch::before{content:attr(data-text);position:absolute;left:0;top:0;mix-blend-mode:screen;opacity:0.8}
+  .glitch::before{color:#ff6b81;z-index:-1;transform:translate(2px,-2px);clip-path:polygon(0 0,100% 0,100% 45%,0 45%);animation:glitch1 2.5s infinite linear;}
+  .glitch::after{color:#7ad7ff;z-index:-2;transform:translate(-2px,2px);clip-path:polygon(0 55%,100% 55%,100% 100%,0 100%);animation:glitch2 3s infinite linear;}
+  @keyframes glitch1{0%{transform:translate(2px,-2px)}50%{transform:translate(-2px,1px)}100%{transform:translate(2px,-2px)}}
+  @keyframes glitch2{0%{transform:translate(-2px,2px)}50%{transform:translate(2px,-1px)}100%{transform:translate(-2px,2px)}}
+  @keyframes fadeIn{from{opacity:0;transform:scale(0.98)}to{opacity:1;transform:scale(1)}}
+  @keyframes shake{0%{transform:translate(0)}20%{transform:translate(-6px,6px) rotate(-2deg)}40%{transform:translate(6px,-6px) rotate(2deg)}60%{transform:translate(-4px,4px) rotate(-1deg)}80%{transform:translate(4px,-4px) rotate(1deg)}100%{transform:translate(0)}}
+  /* responsive */
+  @media (max-width:880px){.wrap{grid-template-columns:1fr;}.preview{height:260px}}
+</style>
+</head>
+<body>
+  <div class="wrap" role="main" aria-labelledby="title">
+    <div>
+      <h1 id="title">Secure access</h1>
+      <p class="lead">Enter the 5-digit code to open the document in a new tab.</p>
+
+      <div class="card" aria-hidden="false" role="form">
+        <label for="code">Enter 5-digit code</label>
+        <div class="input-row">
+          <input id="code" type="text" inputmode="numeric" maxlength="5" placeholder="12345" aria-describedby="hint" autocomplete="one-time-code" />
+          <button id="goBtn" class="primary">Submit</button>
+        </div>
+        <div id="hint" class="muted" style="margin-top:10px">This page will open the document in a new tab if the code is correct.</div>
+        <div id="error" class="error" role="status" aria-live="polite"></div>
+      </div>
+
+    </div>
+
+    <div class="preview card" id="previewArea" aria-hidden="false">
+      <div class="locked" id="lockedState">
+        <svg width="56" height="56" viewBox="0 0 24 24" fill="none"><path d="M12 17a1.5 1.5 0 100-3 1.5 1.5 0 000 3z" fill="currentColor"/><path d="M17 8V7a5 5 0 10-10 0v1H5v11h14V8h-2zM9 7a3 3 0 116 0v1H9V7z" fill="currentColor" opacity=".9"/></svg>
+        <div style="font-weight:700">Document locked</div>
+        <div class="muted" style="max-width:260px">Enter the code to open the document in a new tab.</div>
+      </div>
+
+      <div class="selfdestruct" id="selfdestruct">
+        <div class="countdown" id="countdown">5</div>
+        <div class="explode-text glitch" data-text="the code you entered is incorrect, this website will now self destruct">the code you entered is incorrect, this website will now self destruct</div>
+        <div class="muted">Please stand by...</div>
+        <div class="boom" id="boom"></div>
+      </div>
+
+      <!-- shards container -->
+      <div id="shardsContainer"></div>
+    </div>
+  </div>
+
+<script>
+  // Plain-text code as requested
+  const CODE = "11425";
+  const goBtn = document.getElementById('goBtn');
+  const input = document.getElementById('code');
+  const error = document.getElementById('error');
+  const selfdestruct = document.getElementById('selfdestruct');
+  const countdown = document.getElementById('countdown');
+  const boom = document.getElementById('boom');
+  const shardsContainer = document.getElementById('shardsContainer');
+  const lockedState = document.getElementById('lockedState');
+
+  function showError(msg){ error.textContent = msg; }
+  function clearError(){ error.textContent = ""; }
+
+  function openPdfInNewTab(){
+    window.open('document.pdf', '_blank');
+  }
+
+  function startSelfDestructSequence(){
+    lockedState.style.opacity = '0.12';
+    selfdestruct.classList.add('show');
+    let n = 5;
+    countdown.textContent = n;
+    const interval = setInterval(()=>{
+      n -= 1;
+      if(n >= 0){ countdown.textContent = n; selfdestruct.animate([{transform:'translateY(0)'},{transform:'translateY(-6px)'},{transform:'translateY(0)'}],{duration:220,iterations:1}); }
+      if(n < 0){ clearInterval(interval); runExplosion(); }
+    }, 900);
+  }
+
+  function runExplosion(){
+    boom.classList.add('show');
+    createShards(28);
+    const preview = document.getElementById('previewArea');
+    preview.style.animation = 'shake 900ms ease-in-out';
+    setTimeout(()=>{
+      preview.style.transition = 'opacity 900ms ease';
+      preview.style.opacity = '0.06';
+      document.querySelector('.explode-text').style.textDecoration = 'line-through';
+    }, 300);
+  }
+
+  function createShards(count){
+    const cont = shardsContainer;
+    cont.innerHTML = '';
+    const rect = cont.getBoundingClientRect();
+    for(let i=0;i<count;i++){
+      const s = document.createElement('div');
+      s.className = 'shard';
+      s.style.background = 'linear-gradient(180deg, rgba(255,255,255,0.95), rgba(255,255,255,0.05))';
+      const x = rect.width/2 + (Math.random()*80 - 40);
+      const y = rect.height/2 + (Math.random()*40 - 20);
+      s.style.left = (x)+'px';
+      s.style.top = (y)+'px';
+      const rot = Math.random()*360;
+      s.style.transform = `rotate(${rot}deg) scale(${0.6 + Math.random()*1.2})`;
+      cont.appendChild(s);
+      setTimeout(()=>{
+        s.style.opacity = '1';
+        const dx = (Math.random()*600 - 300);
+        const dy = (Math.random()*400 - 200);
+        s.style.transform = `translate(${dx}px, ${dy}px) rotate(${rot+Math.random()*90}deg) scale(${0.4 + Math.random()*1.2})`;
+      }, 60 + Math.random()*220);
+    }
+  }
+
+  function handleSubmit(){
+    const val = input.value.trim();
+    if(!/^[0-9]{5}$/.test(val)){ showError('Please enter exactly 5 digits.'); return; }
+    clearError();
+    if(val === CODE){
+      openPdfInNewTab();
+    } else {
+      showError('the code you entered is incorrect, this website will now self destruct');
+      startSelfDestructSequence();
+    }
+  }
+
+  goBtn.addEventListener('click', handleSubmit);
+  input.addEventListener('keydown', (e)=>{ if(e.key === 'Enter') handleSubmit(); });
+
+  window.addEventListener('load', ()=>{ input.focus(); });
+</script>
+</body>
+</html>
